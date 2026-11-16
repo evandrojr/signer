@@ -13,7 +13,7 @@
 			 Esse padrão é utilizado para Assinaturas Digitais em Arquivos no formtao XML, conforme define o <ulink url="https://www.gov.br/iti/pt-br/assuntos/legislacao/instrucoes-normativas/IN032021_DOC_15.03_assinada.pdf"> DOC-ICP-15</ulink> da ICP-Brasil.
 			</para>
 			<para> 
-			 A validação dessas assinaturas pode ser feita através do Site: <ulink url="https://verificador.iti.gov.br/">https://verificador.iti.gov.br/</ulink> 
+			 A validação dessas assinaturas pode ser feita através do Site: <ulink url="https://validar.iti.gov.br/">https://validar.iti.gov.br/</ulink> 
 			 ou utilizando o <ulink url="http://www.serpro.gov.br/assinador-digital/">Assinador SERPRO.</ulink> 
 			  
 		</para>
