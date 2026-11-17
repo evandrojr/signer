@@ -212,30 +212,65 @@ mvn clean deploy -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -B \
 
 O profile `release` ativa o `central-publishing-maven-plugin` com `<extensions>true</extensions>`, que faz o upload e publish para o Maven Central.
 
+### Nexus SERPRO
+
+O profile `serpro-nexus` publica no Nexus AIC do SERPRO, usando o repositório `public` para resolução de dependências e os repositórios `releases`/`snapshots` para deploy:
+
+```bash
+mvn clean deploy -P serpro-nexus -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -B
+```
+
+Configure as credenciais no `settings.xml` com o `server id` `nexus.aic.serpro`:
+
+```xml
+<servers>
+  <server>
+    <id>nexus.aic.serpro</id>
+    <username>SEU_USUARIO</username>
+    <password>SEU_TOKEN</password>
+  </server>
+</servers>
+```
+
+Se os repositórios de deploy tiverem outro nome, sobrescreva as propriedades:
+
+```bash
+mvn clean deploy -P serpro-nexus \
+    -Dserpro.nexus.base=https://nexus.aic.serpro.gov.br/repository \
+    -Dserpro.nexus.releases.repo=maven-releases \
+    -Dserpro.nexus.snapshots.repo=maven-snapshots \
+    -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -B
+```
+
+> O profile não assina nem publica no Maven Central; para lá continue usando `-P release`.
+
 ### Publicador Go
 
-O programa [`publicador.go`](publicador.go) automatiza a publicação completa:
+O programa [`publicador.go`](publicador.go) automatiza a publicação completa no Sonatype/Maven Central **e** no Nexus SERPRO:
 
 ```bash
 # SNAPSHOT
-go run publicador.go
+go run publicador.go -snapshot
 
 # Release
 go run publicador.go -release
 ```
 
-Ele executa `mvn deploy` no reactor todo, com retry automático (até 20 tentativas com intervalo de 15s) e validação pós-publicação via consulta ao repositório.
+Ele executa `mvn deploy` no reactor todo duas vezes (Maven Central e `-P serpro-nexus`), com retry automático (até 20 tentativas com intervalo de 15s) e validação pós-publicação via consulta ao repositório.
 
 #### Verificar publicação
 
 Verifica se todos os módulos estão publicados no servidor e gera um relatório detalhado:
 
 ```bash
-# Verificar SNAPSHOTs
+# Verificar SNAPSHOTs no Sonatype
 go run publicador.go -validar
 
 # Verificar releases no Maven Central
 go run publicador.go -validar -release
+
+# Verificar SNAPSHOTs/releases no Nexus SERPRO
+go run publicador.go -validar-serpro
 ```
 
 O relatório mostra por módulo:

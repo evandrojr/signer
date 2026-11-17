@@ -294,6 +294,54 @@
 			</build>
 		</profile>
 		<profile>
+			<!--
+				Publica no Nexus do SERPRO:
+				mvn clean deploy -P serpro-nexus -Dmaven.test.skip=true -Dmaven.javadoc.skip=true -B
+				Repositórios de deploy podem ser ajustados por:
+				-Dserpro.nexus.base=https://nexus.aic.serpro.gov.br/repository
+				-Dserpro.nexus.releases.repo=releases
+				-Dserpro.nexus.snapshots.repo=snapshots
+			-->
+			<id>serpro-nexus</id>
+			<properties>
+				<serpro.nexus.base>https://nexus.aic.serpro.gov.br/repository</serpro.nexus.base>
+				<serpro.nexus.releases.repo>releases</serpro.nexus.releases.repo>
+				<serpro.nexus.snapshots.repo>snapshots</serpro.nexus.snapshots.repo>
+			</properties>
+			<distributionManagement>
+				<repository>
+					<id>nexus.aic.serpro</id>
+					<name>Nexus AIC Serpro Releases</name>
+					<url>${serpro.nexus.base}/${serpro.nexus.releases.repo}/</url>
+				</repository>
+				<snapshotRepository>
+					<id>nexus.aic.serpro</id>
+					<name>Nexus AIC Serpro Snapshots</name>
+					<url>${serpro.nexus.base}/${serpro.nexus.snapshots.repo}/</url>
+				</snapshotRepository>
+			</distributionManagement>
+			<repositories>
+				<repository>
+					<id>nexus.aic.serpro</id>
+					<name>Nexus AIC Serpro</name>
+					<url>https://nexus.aic.serpro.gov.br/repository/public/</url>
+					<snapshots>
+						<enabled>true</enabled>
+					</snapshots>
+				</repository>
+			</repositories>
+			<pluginRepositories>
+				<pluginRepository>
+					<id>nexus.aic.serpro</id>
+					<name>Nexus AIC Serpro</name>
+					<url>https://nexus.aic.serpro.gov.br/repository/public/</url>
+					<snapshots>
+						<enabled>true</enabled>
+					</snapshots>
+				</pluginRepository>
+			</pluginRepositories>
+		</profile>
+		<profile>
 			<!-- mvn javadoc:aggregate -P aggregated    -->
 			<!-- Output: target/html/apidocs/index.html -->
 			<id>aggregated</id>

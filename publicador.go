@@ -69,14 +69,41 @@ type FileCheck struct {
 }
 
 const (
-	snapshotsBase = "https://central.sonatype.com/repository/maven-snapshots"
-	centralBase   = "https://repo1.maven.org/maven2"
+	snapshotsBase   = "https://central.sonatype.com/repository/maven-snapshots"
+	centralBase     = "https://repo1.maven.org/maven2"
+	serproNexusBase = "https://nexus.aic.serpro.gov.br/repository/public"
 )
 
 func runCommand(cmd *exec.Cmd) error {
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 	return cmd.Run()
+}
+
+func deployWithRetry(wd string, args []string, target string) error {
+	maxRetries := 20
+	var lastErr error
+
+	for retry := 0; retry < maxRetries; retry++ {
+		if retry > 0 {
+			fmt.Printf("\n🔄 Tentativa %d de %d (%s)...\n", retry+1, maxRetries, target)
+			time.Sleep(15 * time.Second)
+		}
+
+		cmd := exec.Command("mvn", args...)
+		cmd.Dir = wd
+		cmd.Stdout = os.Stdout
+		cmd.Stderr = os.Stderr
+
+		err := cmd.Run()
+		if err == nil {
+			return nil
+		}
+		lastErr = err
+		fmt.Printf("⚠️  Falha na tentativa %d (%s): %v\n", retry+1, target, err)
+	}
+
+	return fmt.Errorf("publicação no %s falhou após %d tentativas: %v", target, maxRetries, lastErr)
 }
 
 func setupJavaEnv() {
@@ -144,22 +171,22 @@ func checkFile(url string) string {
 	return "HTTP 429"
 }
 
-func verifyModule(artifact, version string, isRelease bool) ModuleReport {
+func verifyModule(artifact, version string, isRelease bool, repositoryBase string) ModuleReport {
 	r := ModuleReport{Module: ModuleDef{artifact: artifact}}
 
 	if isRelease {
-		r = checkRelease(artifact, version)
+		r = checkRelease(artifact, version, repositoryBase)
 	} else {
-		r = checkSnapshot(artifact, version)
+		r = checkSnapshot(artifact, version, repositoryBase)
 	}
 	return r
 }
 
-func checkSnapshot(artifact, version string) ModuleReport {
+func checkSnapshot(artifact, version string, repositoryBase string) ModuleReport {
 	r := ModuleReport{}
 	r.Module = ModuleDef{artifact: artifact}
 
-	metaURL := fmt.Sprintf("%s/org/demoiselle/signer/%s/%s-SNAPSHOT/maven-metadata.xml", snapshotsBase, artifact, version)
+	metaURL := fmt.Sprintf("%s/org/demoiselle/signer/%s/%s-SNAPSHOT/maven-metadata.xml", repositoryBase, artifact, version)
 	resp, err := http.Get(metaURL)
 	if err != nil {
 		r.Error = fmt.Sprintf("erro ao acessar repositório: %v", err)
@@ -201,7 +228,7 @@ func checkSnapshot(artifact, version string) ModuleReport {
 		}
 		fullName += "." + ext
 
-		fileURL := fmt.Sprintf("%s/org/demoiselle/signer/%s/%s-SNAPSHOT/%s", snapshotsBase, artifact, version, fullName)
+		fileURL := fmt.Sprintf("%s/org/demoiselle/signer/%s/%s-SNAPSHOT/%s", repositoryBase, artifact, version, fullName)
 		status := checkFile(fileURL)
 		r.Files = append(r.Files, FileCheck{Name: display, Status: status})
 	}
@@ -209,11 +236,11 @@ func checkSnapshot(artifact, version string) ModuleReport {
 	return r
 }
 
-func checkRelease(artifact, version string) ModuleReport {
+func checkRelease(artifact, version string, repositoryBase string) ModuleReport {
 	r := ModuleReport{}
 	r.Module = ModuleDef{artifact: artifact}
 
-	baseURL := fmt.Sprintf("%s/org/demoiselle/signer/%s/%s", centralBase, artifact, version)
+	baseURL := fmt.Sprintf("%s/org/demoiselle/signer/%s/%s", repositoryBase, artifact, version)
 
 	suffixes := []struct {
 		path string
@@ -246,7 +273,7 @@ func checkRelease(artifact, version string) ModuleReport {
 	return r
 }
 
-func printReport(reports []ModuleReport, isRelease bool) {
+func printReport(reports []ModuleReport, repositoryName string) {
 	total := len(reports)
 	passed := 0
 	failed := 0
@@ -255,7 +282,7 @@ func printReport(reports []ModuleReport, isRelease bool) {
 	fmt.Println(strings.Repeat("=", 60))
 	fmt.Println("  📋 RELATÓRIO DE PUBLICAÇÃO")
 	fmt.Println(strings.Repeat("=", 60))
-	fmt.Printf("  Repositório: %s\n", map[bool]string{false: "SNAPSHOTs (central.sonatype.com)", true: "Maven Central (repo1.maven.org)"}[isRelease])
+	fmt.Printf("  Repositório: %s\n", repositoryName)
 	fmt.Println(strings.Repeat("=", 60))
 
 	for _, r := range reports {
@@ -319,6 +346,37 @@ func printReport(reports []ModuleReport, isRelease bool) {
 	fmt.Println(strings.Repeat("=", 60))
 }
 
+func validateModules(wd string, version string, isRelease bool, repositoryBase string, repositoryName string, verbose bool) bool {
+	allOk := true
+	var reports []ModuleReport
+
+	for _, mod := range modules {
+		modPath := filepath.Join(wd, mod.dir)
+		if _, err := os.Stat(modPath); os.IsNotExist(err) {
+			continue
+		}
+		pomPath := filepath.Join(modPath, "pom.xml")
+		if _, err := os.Stat(pomPath); os.IsNotExist(err) {
+			continue
+		}
+
+		fmt.Printf("\n📦 Verificando %s...\n", mod.artifact)
+		r := verifyModule(mod.artifact, version, isRelease, repositoryBase)
+		reports = append(reports, r)
+		if !r.Exists || r.Error != "" {
+			if verbose {
+				fmt.Printf("   ⚠️  %s não encontrado no repositório\n", mod.artifact)
+			}
+			allOk = false
+		} else if verbose {
+			fmt.Printf("   ✅ %s publicado com sucesso!\n", mod.artifact)
+		}
+	}
+
+	printReport(reports, repositoryName)
+	return allOk
+}
+
 func main() {
 	start := time.Now()
 
@@ -338,6 +396,7 @@ func main() {
 
 	isRelease := false
 	validar := false
+	validarSerpro := false
 	snapshot := false
 
 	for _, arg := range os.Args[1:] {
@@ -348,6 +407,9 @@ func main() {
 			snapshot = true
 		case "-validar", "--validar":
 			validar = true
+		case "-validar-serpro", "--validar-serpro":
+			validar = true
+			validarSerpro = true
 		}
 	}
 
@@ -355,14 +417,16 @@ func main() {
 		fmt.Println("Uso: go run publicador.go [flag]")
 		fmt.Println()
 		fmt.Println("Flags:")
-		fmt.Println("  -snapshot            Publica SNAPSHOT no Sonatype")
-		fmt.Println("  -release             Publica RELEASE no Maven Central")
-		fmt.Println("  -validar             Valida a publicação no repositório")
+		fmt.Println("  -snapshot            Publica SNAPSHOT no Sonatype e no Nexus SERPRO")
+		fmt.Println("  -release             Publica RELEASE no Maven Central e no Nexus SERPRO")
+		fmt.Println("  -validar             Valida a publicação no repositório do Sonatype/Maven Central")
+		fmt.Println("  -validar-serpro      Valida a publicação no Nexus SERPRO")
 		fmt.Println()
 		fmt.Println("Exemplos:")
 		fmt.Println("  go run publicador.go -snapshot")
 		fmt.Println("  go run publicador.go -release")
 		fmt.Println("  go run publicador.go -validar")
+		fmt.Println("  go run publicador.go -validar-serpro")
 		os.Exit(0)
 	}
 
@@ -373,32 +437,19 @@ func main() {
 			os.Exit(1)
 		}
 
-		fmt.Printf("🔍 Verificando publicação da versão %s", version)
+		repositoryBase := snapshotsBase
+		repositoryName := "SNAPSHOTs (central.sonatype.com)"
 		if isRelease {
-			fmt.Printf(" (Maven Central)")
-		} else {
-			fmt.Printf(" (SNAPSHOT)")
+			repositoryBase = centralBase
+			repositoryName = "Maven Central (repo1.maven.org)"
 		}
-		fmt.Println()
-
-		var reports []ModuleReport
-
-		for _, mod := range modules {
-			modPath := filepath.Join(wd, mod.dir)
-			if _, err := os.Stat(modPath); os.IsNotExist(err) {
-				continue
-			}
-			pomPath := filepath.Join(modPath, "pom.xml")
-			if _, err := os.Stat(pomPath); os.IsNotExist(err) {
-				continue
-			}
-
-			fmt.Printf("\n📦 Verificando %s...\n", mod.artifact)
-			r := verifyModule(mod.artifact, version, isRelease)
-			reports = append(reports, r)
+		if validarSerpro {
+			repositoryBase = serproNexusBase
+			repositoryName = "Nexus SERPRO (nexus.aic.serpro.gov.br)"
 		}
 
-		printReport(reports, isRelease)
+		fmt.Printf("🔍 Verificando publicação da versão %s (%s)\n", version, repositoryName)
+		validateModules(wd, version, isRelease, repositoryBase, repositoryName, false)
 		duration := time.Since(start)
 		fmt.Printf("\n⏱️  Verificação concluída em %v\n", duration.Truncate(time.Second))
 		return
@@ -412,44 +463,46 @@ func main() {
 	fmt.Printf("🚀 Publicando Demoiselle Signer (%s)\n", mode)
 	fmt.Println(strings.Repeat("-", 50))
 
-	args := []string{"clean", "deploy", "-Dmaven.test.skip=true", "-B",
+	baseArgs := []string{"clean", "deploy", "-Dmaven.test.skip=true", "-B",
 		"-Dmaven.wagon.http.retryHandler.count=5",
 		"-Dmaven.wagon.http.connectionTimeout=600000",
 		"-Dmaven.wagon.http.readTimeout=600000",
 		"-Dorg.slf4j.simpleLogger.log.org.apache.maven.cli.transfer.Slf4jMavenTransferListener=warn",
 	}
 
+	centralArgs := append([]string{}, baseArgs...)
 	if isRelease {
-		args = append(args, "-P", "release", "-pl", "!automacao-importador")
+		centralArgs = append(centralArgs, "-P", "release", "-pl", "!automacao-importador")
 	} else {
-		args = append(args, "-Dmaven.javadoc.skip=true")
+		centralArgs = append(centralArgs, "-Dmaven.javadoc.skip=true")
 	}
 
-	maxRetries := 20
-	var lastErr error
-
-	for retry := 0; retry < maxRetries; retry++ {
-		if retry > 0 {
-			fmt.Printf("\n🔄 Tentativa %d de %d...\n", retry+1, maxRetries)
-			time.Sleep(15 * time.Second)
-		}
-
-		cmd := exec.Command("mvn", args...)
-		cmd.Dir = wd
-		cmd.Stdout = os.Stdout
-		cmd.Stderr = os.Stderr
-
-		err = cmd.Run()
-		if err == nil {
-			lastErr = nil
-			break
-		}
-		lastErr = err
-		fmt.Printf("⚠️  Falha na tentativa %d: %v\n", retry+1, err)
+	serproArgs := append([]string{}, baseArgs...)
+	serproArgs = append(serproArgs, "-P", "serpro-nexus")
+	if isRelease {
+		serproArgs = append(serproArgs, "-pl", "!automacao-importador")
+	} else {
+		serproArgs = append(serproArgs, "-Dmaven.javadoc.skip=true")
 	}
 
-	if lastErr != nil {
-		fmt.Printf("\n❌ Publicação falhou após %d tentativas\n", maxRetries)
+	fmt.Println("\n📤 Publicando no Maven Central...")
+	centralErr := deployWithRetry(wd, centralArgs, "Maven Central")
+	if centralErr != nil {
+		fmt.Printf("\n❌ %v\n", centralErr)
+	} else {
+		fmt.Println("✅ Publicação no Maven Central concluída.")
+	}
+
+	fmt.Println("\n📤 Publicando no Nexus SERPRO...")
+	serproErr := deployWithRetry(wd, serproArgs, "Nexus SERPRO")
+	if serproErr != nil {
+		fmt.Printf("\n❌ %v\n", serproErr)
+	} else {
+		fmt.Println("✅ Publicação no Nexus SERPRO concluída.")
+	}
+
+	if centralErr != nil || serproErr != nil {
+		fmt.Println("\n❌ Publicação finalizada com falhas.")
 		os.Exit(1)
 	}
 
@@ -458,33 +511,10 @@ func main() {
 		time.Sleep(5 * time.Second)
 
 		version := readVersion(wd)
-		allOk := true
-		var reports []ModuleReport
+		centralOk := validateModules(wd, version, false, snapshotsBase, "SNAPSHOTs (central.sonatype.com)", true)
+		serproOk := validateModules(wd, version, false, serproNexusBase, "Nexus SERPRO (nexus.aic.serpro.gov.br)", true)
 
-		for _, mod := range modules {
-			modPath := filepath.Join(wd, mod.dir)
-			if _, err := os.Stat(modPath); os.IsNotExist(err) {
-				continue
-			}
-			pomPath := filepath.Join(modPath, "pom.xml")
-			if _, err := os.Stat(pomPath); os.IsNotExist(err) {
-				continue
-			}
-
-			fmt.Printf("\n📦 Verificando %s...\n", mod.artifact)
-			r := verifyModule(mod.artifact, version, false)
-			reports = append(reports, r)
-			if !r.Exists || r.Error != "" {
-				fmt.Printf("   ⚠️  %s não encontrado no repositório\n", mod.artifact)
-				allOk = false
-			} else {
-				fmt.Printf("   ✅ %s publicado com sucesso!\n", mod.artifact)
-			}
-		}
-
-		printReport(reports, false)
-
-		if !allOk {
+		if !centralOk || !serproOk {
 			fmt.Println("\n⚠️  Alguns módulos podem não ter sido publicados.")
 		}
 	}
