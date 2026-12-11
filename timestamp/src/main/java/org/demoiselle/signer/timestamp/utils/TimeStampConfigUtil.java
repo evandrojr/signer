@@ -4,6 +4,7 @@ import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 
 import org.demoiselle.signer.core.util.MessagesBundle;
+import org.demoiselle.signer.timestamp.configuration.TimeStampConfig;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -54,7 +55,22 @@ public class TimeStampConfigUtil {
 		}
 	}
 
+	/**
+	 * Resolves a setting: environment variable, then JVM system property, else null.
+	 */
+	private static String fromEnvOrProperty(String envKey, String propKey) {
+		String v = System.getenv(envKey);
+		if (v == null || v.trim().isEmpty()) {
+			v = System.getProperty(propKey);
+		}
+		return (v == null || v.trim().isEmpty()) ? null : v.trim();
+	}
+
 	public String getTspHostname() {
+		String ext = fromEnvOrProperty(TimeStampConfig.ENV_TIMESTAMP_TSP_HOSTNAME, TimeStampConfig.TIMESTAMP_TSP_HOSTNAME);
+		if (ext != null) {
+			return ext;
+		}
 		try {
 			String varTspHostname = bundle.getString("tsp_hostname");
 			if (varTspHostname!= null && !varTspHostname.isEmpty() && varTspHostname.length() >1) {
@@ -67,6 +83,17 @@ public class TimeStampConfigUtil {
 	}
 
 	public int getTSPPort() {
+		String ext = fromEnvOrProperty(TimeStampConfig.ENV_TIMESTAMP_TSP_PORT, TimeStampConfig.TIMESTAMP_TSP_PORT);
+		if (ext != null) {
+			try {
+				int p = Integer.parseInt(ext);
+				if (p > 0) {
+					return p;
+				}
+			} catch (NumberFormatException e) {
+				logger.error(timeStampMessagesBundle.getString("error.timestamp.config", "tspPort"));
+			}
+		}
 		try {
 			int varTspPort = Integer.parseInt(bundle.getString("tsp_port"));
 			if (varTspPort > 0) {
@@ -79,6 +106,10 @@ public class TimeStampConfigUtil {
 	}
 
 	public String getTSPOid() {
+		String ext = fromEnvOrProperty(TimeStampConfig.ENV_TIMESTAMP_TSP_OID, TimeStampConfig.TIMESTAMP_TSP_OID);
+		if (ext != null) {
+			return ext;
+		}
 		try {
 			String varTspOid = bundle.getString("tsp_oid");
 			if (varTspOid!= null && !varTspOid.isEmpty() && varTspOid.length() >1) {
@@ -91,6 +122,10 @@ public class TimeStampConfigUtil {
 	}
 
 	public String getApiAuthUrl() {
+		String ext = fromEnvOrProperty(TimeStampConfig.ENV_TIMESTAMP_API_AUTH_URL, TimeStampConfig.TIMESTAMP_API_AUTH_URL);
+		if (ext != null) {
+			return ext;
+		}
 		try {
 			String varApiAuthUrl = bundle.getString("api_auth_url");
 			if (varApiAuthUrl!= null && !varApiAuthUrl.isEmpty() && varApiAuthUrl.length() >1) {
@@ -107,6 +142,10 @@ public class TimeStampConfigUtil {
 	}
 
 	public String getApiEndpointUrl() {
+		String ext = fromEnvOrProperty(TimeStampConfig.ENV_TIMESTAMP_API_ENDPOINT_URL, TimeStampConfig.TIMESTAMP_API_ENDPOINT_URL);
+		if (ext != null) {
+			return ext;
+		}
 		try {
 			String varApiEndpointUrl = bundle.getString("api_endpoint_url");
 			if (varApiEndpointUrl!= null && !varApiEndpointUrl.isEmpty() && varApiEndpointUrl.length() >1) {

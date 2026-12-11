@@ -101,6 +101,31 @@ public class TimeStampConfig {
 	 */
 	public static final String TIMESTAMP_API_SERPRO = "signer.timestamp.api.serpro";
 
+	/** Environment key for the timestamp server (TSA) hostname */
+	public static final String ENV_TIMESTAMP_TSP_HOSTNAME = "SIGNER_TIMESTAMP_TSP_HOSTNAME";
+	/** System key for the timestamp server (TSA) hostname */
+	public static final String TIMESTAMP_TSP_HOSTNAME = "signer.timestamp.tsp.hostname";
+
+	/** Environment key for the timestamp server (TSA) port */
+	public static final String ENV_TIMESTAMP_TSP_PORT = "SIGNER_TIMESTAMP_TSP_PORT";
+	/** System key for the timestamp server (TSA) port */
+	public static final String TIMESTAMP_TSP_PORT = "signer.timestamp.tsp.port";
+
+	/** Environment key for the timestamp policy OID */
+	public static final String ENV_TIMESTAMP_TSP_OID = "SIGNER_TIMESTAMP_TSP_OID";
+	/** System key for the timestamp policy OID */
+	public static final String TIMESTAMP_TSP_OID = "signer.timestamp.tsp.oid";
+
+	/** Environment key for the timestamp API authentication URL */
+	public static final String ENV_TIMESTAMP_API_AUTH_URL = "SIGNER_TIMESTAMP_API_AUTH_URL";
+	/** System key for the timestamp API authentication URL */
+	public static final String TIMESTAMP_API_AUTH_URL = "signer.timestamp.api.auth.url";
+
+	/** Environment key for the timestamp API endpoint URL */
+	public static final String ENV_TIMESTAMP_API_ENDPOINT_URL = "SIGNER_TIMESTAMP_API_ENDPOINT_URL";
+	/** System key for the timestamp API endpoint URL */
+	public static final String TIMESTAMP_API_ENDPOINT_URL = "signer.timestamp.api.endpoint.url";
+
 	public static TimeStampConfig instance = new TimeStampConfig();
 
 	// default is 30 seconds
