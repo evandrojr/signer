@@ -107,7 +107,9 @@ public class ICPBrasilProviderCA implements ProviderCA {
 		try {
 			InputStream is = ICPBrasilProviderCA.class.getClassLoader().getResourceAsStream("cadeiasicpbrasil.bks");
 			//keyStore = KeyStore.getInstance("JKS", "SUN");
-			Security.addProvider(new BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new BouncyCastleProvider());
+			}
 			keyStore = KeyStore.getInstance("BKS", "BC");
 			//keyStore = KeyStore.getInstance("PKCS12");
 			keyStore.load(is, "serprosigner".toCharArray());

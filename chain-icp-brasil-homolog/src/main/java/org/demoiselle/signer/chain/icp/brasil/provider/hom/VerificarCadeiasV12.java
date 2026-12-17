@@ -64,7 +64,9 @@ public class VerificarCadeiasV12 {
 	}
 
 	public static void main(String[] args) throws Exception {
-		Security.addProvider(new BouncyCastleProvider());
+		if (Security.getProvider("BC") == null) {
+			Security.addProvider(new BouncyCastleProvider());
+		}
 		trustAllSSL();
 
 		System.out.println("================================================================");

@@ -74,7 +74,9 @@ public class HomologacaoProviderCA implements ProviderCA {
 		}
 		List<X509Certificate> result = new ArrayList<>();
 		try {
-			Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			}
 			InputStream is = HomologacaoProviderCA.class.getClassLoader().getResourceAsStream("cadeiasicpbrasil-HOMOLOGACAO.bks");
 			java.security.KeyStore keyStore = java.security.KeyStore.getInstance("BKS", "BC");
 			keyStore.load(is, "serprosigner".toCharArray());

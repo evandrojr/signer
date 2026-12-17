@@ -70,6 +70,7 @@ public class PolicyFactory {
 	public static final PolicyFactory instance = new PolicyFactory();
 
 	private static final Logger LOGGER = LoggerFactory.getLogger(PolicyFactory.class);
+	private static final java.util.concurrent.ConcurrentMap<String, ASN1Primitive> POLICY_ASN1_CACHE = new java.util.concurrent.ConcurrentHashMap<>();
 	private static final MessagesBundle policyMessagesBundle = new MessagesBundle("messages_policy");
 
 	public static PolicyFactory getInstance() {
@@ -84,8 +85,9 @@ public class PolicyFactory {
 	 */
 	public SignaturePolicy loadPolicy(Policies policy) {
 		SignaturePolicy signaturePolicy = new SignaturePolicy();
-		InputStream is = this.getClass().getResourceAsStream(policy.getFile());
-		ASN1Primitive primitive = this.readANS1FromStream(is);
+		// Cache do ASN.1 decodificado (imutavel). SignaturePolicy e mutavel e criada a cada chamada.
+		ASN1Primitive primitive = POLICY_ASN1_CACHE.computeIfAbsent(policy.getFile(),
+				file -> this.readANS1FromStream(this.getClass().getResourceAsStream(file)));
 		signaturePolicy.parse(primitive);
 		signaturePolicy.setSignPolicyURI(policy.getUrl());
 		return signaturePolicy;

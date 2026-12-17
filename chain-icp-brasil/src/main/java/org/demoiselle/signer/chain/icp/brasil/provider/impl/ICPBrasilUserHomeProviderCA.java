@@ -189,7 +189,9 @@ public class ICPBrasilUserHomeProviderCA implements ProviderCA {
 						out.close();
 						X509Certificate certificate;
 						try {
-							Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+							if (Security.getProvider("BC") == null) {
+								Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+							}
 							certificate = (X509Certificate) CertificateFactory.getInstance("X.509", "BC").generateCertificate(is);
 							is.close();
 							result.add(certificate);

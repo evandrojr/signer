@@ -83,7 +83,9 @@ public class RequestSigner {
 	public byte[] signRequest(PrivateKey privateKey, Certificate[] certificates, byte[] request, String algorithm) {
 		try {
 			logger.debug(timeStampMessagesBundle.getString("info.timestamp.sign.request"));
-			Security.addProvider(new BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new BouncyCastleProvider());
+			}
 
 			X509Certificate signCert = (X509Certificate) certificates[0];
 			List<X509Certificate> certList = new ArrayList<>();

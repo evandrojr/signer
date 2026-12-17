@@ -143,7 +143,9 @@ public class CAdESChecker implements PKCS7Checker {
 
 	private boolean check(byte[] content, byte[] signedData) throws SignerException {
 	    if(Security.getProvider("BC") == null)
-			Security.addProvider(new BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new BouncyCastleProvider());
+			}
 		CMSSignedData cmsSignedData = null;
 		// BC 1.85+ rejeita bytes excedentes (ex.: zeros de /Contents de PDF)
 		signedData = PKCS7Utils.removerPreenchimento(signedData);

@@ -133,7 +133,9 @@ public class CertificateTrustPoint extends ASN1Object {
 		ASN1Sequence x509Sequence = (ASN1Sequence) derSequence.getObjectAt(0).toASN1Primitive();
 		try {
 			ByteArrayInputStream byteArrayInputStream = new ByteArrayInputStream(x509Sequence.getEncoded());
-			Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			}
 			 CertificateFactory fact = CertificateFactory.getInstance("X.509", "BC");
 			  X509Certificate x509Cert = (X509Certificate) fact.generateCertificate(byteArrayInputStream);
 			this.trustpoint = x509Cert;

@@ -86,7 +86,9 @@ public class ITIProviderHOMCA implements ProviderCA {
 			InputStream AutoridadeCertificadora2NiveldoGovernoFederaldoBrasilHOM =
 					ITIProviderHOMCA.class.getClassLoader().getResourceAsStream("trustedca/AutoridadeCertificadora2NiveldoGovernoFederaldoBrasilHOM.crt");
 			
-			Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			}
 			logger.debug(chainMessagesBundle.getString("info.provider.name.serpro.neosigner"));
 			result.add((X509Certificate) CertificateFactory.getInstance("X.509", "BC").generateCertificate(AutoridadeCertificadoraRaizdoGovernoFederaldoBrasilHOM));
 			result.add((X509Certificate) CertificateFactory.getInstance("X.509", "BC").generateCertificate(AutoridadeCertificadora1NiveldoGovernoFederaldoBrasilHOM));

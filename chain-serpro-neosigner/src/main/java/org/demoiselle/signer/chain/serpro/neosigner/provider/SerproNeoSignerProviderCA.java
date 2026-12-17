@@ -81,7 +81,9 @@ public class SerproNeoSignerProviderCA implements ProviderCA {
                 }
                 List<X509Certificate> result = new ArrayList<>();
                 try {
-                        Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+                        if (Security.getProvider("BC") == null) {
+                        	Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+                        }
                         CertificateFactory factory = CertificateFactory.getInstance("X.509", "BC");
 
                         // Cada sub-cadeia usa a resolucao central do DisablingUtil:

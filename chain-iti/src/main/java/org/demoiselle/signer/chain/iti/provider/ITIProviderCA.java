@@ -74,7 +74,9 @@ public class ITIProviderCA implements ProviderCA {
 			InputStream ACIntermediariadoGovernoFederaldoBrasilv1 =
 					ITIProviderCA.class.getClassLoader().getResourceAsStream("trustedca/ACIntermediariadoGovernoFederaldoBrasilv1.crt");
 			
-			Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			}
 			logger.debug(chainMessagesBundle.getString("info.provider.name.serpro.neosigner"));
 			result.add((X509Certificate) CertificateFactory.getInstance("X.509", "BC").generateCertificate(AutoridadeCertificadoraRaizdoGovernoFederaldoBrasilv1));
 			result.add((X509Certificate) CertificateFactory.getInstance("X.509", "BC").generateCertificate(ACFinaldoGovernoFederaldoBrasilv1));

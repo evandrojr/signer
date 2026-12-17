@@ -121,19 +121,7 @@ public class OnLineCRLRepository implements CRLRepository {
 			ConfigurationRepo conf = ConfigurationRepo.getInstance();
 			uCon.setConnectTimeout(conf.getCrlTimeOut());
 			uCon.setReadTimeout(conf.getCrlTimeOut());			
-			try {				
-				is = uCon.getInputStream();
-			} catch (IOException e) {
-				logger.debug(e.getMessage());
-				String newUrl = uRLCRL.replace("http://", "https://");
-				uRLCRL = newUrl;
-				logger.info(newUrl);
-				url = new URL(newUrl);
-				uCon = url.openConnection(conf.getProxy());
-				uCon.setConnectTimeout(conf.getCrlTimeOut());
-				uCon.setReadTimeout(conf.getCrlTimeOut());
-				is = uCon.getInputStream();
-			}			
+			is = uCon.getInputStream();
 			
 			DataInputStream inStream = new DataInputStream(is);
 			icpbr_crl = new ICPBR_CRL(inStream);

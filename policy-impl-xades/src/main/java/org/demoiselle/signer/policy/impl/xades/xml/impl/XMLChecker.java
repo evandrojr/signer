@@ -635,7 +635,9 @@ public class XMLChecker implements Checker {
 	private X509Certificate getCertificate(String x509Certificate) throws CertificateException, NoSuchProviderException {
 		byte encodedCert[] = Base64.decode(x509Certificate);
 		ByteArrayInputStream inputStream = new ByteArrayInputStream(encodedCert);
-		Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+		if (Security.getProvider("BC") == null) {
+			Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+		}
 		CertificateFactory certFactory = CertificateFactory.getInstance("X.509", "BC");
 		return (X509Certificate) certFactory.generateCertificate(inputStream);
 	}
@@ -1071,7 +1073,9 @@ public class XMLChecker implements Checker {
 	private void checkSignatureTimeStampPropertie(Element signatureTag, String signatureValue) {
 
 		try {
-			Security.addProvider(new BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new BouncyCastleProvider());
+			}
 			String timeStampForSignature = signatureTag.getElementsByTagName("xades:EncapsulatedTimeStamp").item(0)
 					.getTextContent();
 			TimeStampOperator timeStampOperator = new TimeStampOperator();

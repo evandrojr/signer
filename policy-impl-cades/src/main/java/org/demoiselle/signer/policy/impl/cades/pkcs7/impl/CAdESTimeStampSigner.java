@@ -95,7 +95,9 @@ public class CAdESTimeStampSigner implements PKCS7TimeStampSigner {
 	public byte[] doTimeStampForSignature(byte[] signature)
 		throws SignerException {
 		try {
-			Security.addProvider(new BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new BouncyCastleProvider());
+			}
 			CMSSignedData cmsSignedData = new CMSSignedData(signature);
 			SignerInformationStore signers = cmsSignedData.getSignerInfos();
 			Iterator<?> it = signers.getSigners().iterator();
@@ -171,7 +173,9 @@ public class CAdESTimeStampSigner implements PKCS7TimeStampSigner {
 	@Override
 	public List<Timestamp> checkTimeStampOnSignature(byte[] signature) {
 		try {
-			Security.addProvider(new BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new BouncyCastleProvider());
+			}
 			List<Timestamp> listOfTimeStamp = new ArrayList<Timestamp>();
 			CMSSignedData cmsSignedData = new CMSSignedData(signature);
 			SignerInformationStore signers = cmsSignedData.getSignerInfos();
@@ -224,7 +228,9 @@ public class CAdESTimeStampSigner implements PKCS7TimeStampSigner {
 
 	private Timestamp checkTimeStamp(byte[] timeStamp, byte[] content, byte[] hash) {
 		try {
-			Security.addProvider(new BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new BouncyCastleProvider());
+			}
 			ais = new ASN1InputStream(new ByteArrayInputStream(timeStamp));
 			ASN1Sequence seq = (ASN1Sequence) ais.readObject();
 			Attribute attributeTimeStamp = new Attribute((ASN1ObjectIdentifier) seq.getObjectAt(0), (ASN1Set) seq.getObjectAt(1));

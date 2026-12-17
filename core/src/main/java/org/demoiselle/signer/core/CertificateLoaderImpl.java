@@ -92,7 +92,9 @@ public class CertificateLoaderImpl implements CertificateLoader {
 	public X509Certificate load(File file) {
 		try {
 			FileInputStream fileInput = new FileInputStream(file);
-			Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new org.bouncycastle.jce.provider.BouncyCastleProvider());
+			}
 			CertificateFactory cf = CertificateFactory.getInstance("X.509", "BC");
 			return (X509Certificate) cf.generateCertificate(fileInput);
 		} catch (FileNotFoundException e) {

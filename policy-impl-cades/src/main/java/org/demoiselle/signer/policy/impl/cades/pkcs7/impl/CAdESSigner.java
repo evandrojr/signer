@@ -291,7 +291,9 @@ public class CAdESSigner implements PKCS7Signer {
 
 	private byte[] doSign(byte[] content, byte[] previewSignature) {
 
-		Security.addProvider(new BouncyCastleProvider());
+		if (Security.getProvider("BC") == null) {
+			Security.addProvider(new BouncyCastleProvider());
+		}
 		if (this.certificateChain == null) {
 			logger.error(cadesMessagesBundle.getString("error.certificate.null"));
 			throw new SignerException(cadesMessagesBundle.getString("error.certificate.null"));
@@ -608,7 +610,9 @@ public class CAdESSigner implements PKCS7Signer {
 	@Override
 	public byte[] doCounterSign(byte[] previewCMSSignature) {
 		try {
-			Security.addProvider(new BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new BouncyCastleProvider());
+			}
 
 			// Reading a P7S file that is preview signature.
 			CMSSignedData cmsPreviewSignedData = new CMSSignedData(previewCMSSignature);
@@ -1157,7 +1161,9 @@ public class CAdESSigner implements PKCS7Signer {
 
 	void checkCertificateChain() {
 
-		Security.addProvider(new BouncyCastleProvider());
+		if (Security.getProvider("BC") == null) {
+			Security.addProvider(new BouncyCastleProvider());
+		}
 		if (this.certificateChain == null) {
 			logger.error(cadesMessagesBundle.getString("error.certificate.null"));
 			throw new SignerException(cadesMessagesBundle.getString("error.certificate.null"));

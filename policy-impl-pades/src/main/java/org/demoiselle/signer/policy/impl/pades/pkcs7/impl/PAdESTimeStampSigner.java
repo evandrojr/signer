@@ -76,7 +76,9 @@ public class PAdESTimeStampSigner implements PKCS7TimeStampSigner {
 
 	private Timestamp checkTimeStampPDF(byte[] timeStamp, byte[] content, byte[] hash) {
 		try {
-			Security.addProvider(new BouncyCastleProvider());
+			if (Security.getProvider("BC") == null) {
+				Security.addProvider(new BouncyCastleProvider());
+			}
 			byte[] varTimeStamp = timeStamp;
 			TimeStampOperator timeStampOperator = new TimeStampOperator();
 			if (content != null) {
